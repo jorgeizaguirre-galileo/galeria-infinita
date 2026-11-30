@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paula Peláez · Galería</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cuaderno de arquitecto, sereno; el museo se dibuja mientras lo recorres.
+   IDEA: una lámina de dibujo en perspectiva, con margen naranja y cajetín, que cobra vida.
+   PICTURE: un pasillo anular amplio trazado a lápiz irregular; las obras de Paula son lo único con color.
+   COLOUR and TYPE: papel cuadriculado, grafito, naranja del margen; Architects Daughter a mano + Inter para cartelas.
+   LAYOUT: escena a pantalla completa, cajetín vertical a la derecha (abajo en móvil), ficha lateral al acercarse. */
+:root{color-scheme:light dark;
+  --paper:light-dark(#f4f3ef,#1c1e22);
+  --ink:light-dark(#2a2a2d,#dddcd8);--soft:light-dark(#77777c,#9a9ca3);
+  --shade:light-dark(rgba(30,30,40,.06),rgba(255,255,255,.04));
+  --accent:#AE2D6C;--cream:#E0E2C8;--coral:#CF6358;--c:#AE2D6C;--on:#E0E2C8;--dark:#2a2a2d;--hand:"Architects Daughter","Comic Sans MS",cursive}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M22 0V22H0' fill='none' stroke='%23888' stroke-opacity='.22'/%3E%3C/svg%3E");color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+#book{position:fixed;inset:0;perspective:1800px;overflow:hidden}
+#stage{position:absolute;inset:0;overflow:hidden;transform-origin:0 50%;background:var(--paper);touch-action:none;cursor:grab;box-shadow:0 0 40px rgba(0,0,0,.18)}
+#stage.dragging{cursor:grabbing}
+.tshade{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent 30%,rgba(0,0,0,.28))}
+#lines{position:absolute;left:0;top:0;pointer-events:none}
+#world{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.pl{position:absolute;left:0;top:0;transform-origin:0 0}
+.wall,.floor,.ceil{background:var(--paper)}
+.pl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pl path{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;
+  transition:stroke-dashoffset .85s cubic-bezier(.55,.1,.3,1) calc(var(--dl,0s) + var(--k,0) * 45ms)}
+.pl path.soft{stroke:var(--soft)}
+.pl path.tk{opacity:.8}
+.pl path.frame,.floortxt path,.note path{stroke:var(--c)}
+.drawn path{stroke-dashoffset:0}
+.tint{fill:var(--shade);stroke:none;opacity:0;transition:opacity 1.2s ease calc(var(--dl,0s) + .7s)}
+.drawn .tint{opacity:1}
+.wr{clip-path:inset(0 100% 0 0);transition:clip-path 1.2s cubic-bezier(.5,0,.4,1) calc(var(--dl,0s) + var(--wd,.5s))}
+.drawn .wr{clip-path:inset(0 0 0 0)}
+.instant,.instant *{transition:none!important}
+/* cartel colgante */
+.sign .swing{position:absolute;inset:0;transform-origin:50% 0}
+.sign.drawn .swing{animation:swing 3s ease-out calc(var(--dl,0s) + .9s) both}
+@keyframes swing{0%{transform:rotate(3deg)}30%{transform:rotate(-2deg)}60%{transform:rotate(1deg)}100%{transform:rotate(0)}}
+.sign .no{position:absolute;left:30px;top:36px;font:15px var(--hand);color:var(--on);opacity:.85}
+.sign .nm{position:absolute;left:28px;right:20px;top:56px;font:50px/1 var(--hand);white-space:nowrap;color:var(--on)}
+.floortxt .t{position:absolute;left:0;right:0;top:18px;text-align:center;font:84px/1 var(--hand);color:var(--c);opacity:.88;white-space:nowrap}
+.note .t{position:absolute;font:20px/1.2 var(--hand);white-space:nowrap;color:var(--c)}
+/* obras */
+.art{appearance:none;border:0;padding:0;margin:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.art:focus{outline:none}
+.media{position:absolute;left:0;top:0;opacity:0;transition:opacity 1.4s ease calc(var(--dl,0s) + 1s);overflow:hidden;background:#111}
+.media img{display:block;width:100%;height:100%;object-fit:cover}
+.media .play{position:absolute;left:12px;bottom:12px;width:44px;height:44px;border-radius:50%;background:var(--c);border:2px solid var(--cream);display:grid;place-items:center;color:var(--on);font-size:16px;padding-left:3px}
+.drawn .media{opacity:1}
+.art:hover .frame,.art:focus-visible .frame{stroke:color-mix(in srgb,var(--c) 65%,#000)}
+
+.cart{position:absolute;width:170px;padding:11px 12px;font:12.5px/1.35 Inter,system-ui,sans-serif;color:var(--dark);background:var(--cream);opacity:0;transition:opacity .8s calc(var(--dl,0s) + 1.3s)}
+.drawn .cart{opacity:1}
+.cart b{display:block;font-size:15px;line-height:1.2;margin-bottom:4px;color:color-mix(in srgb,var(--c) 80%,#000)}
+.cart b.long{font-size:13px}
+.cart .tag{display:block;margin-top:6px;font:13px var(--hand);color:color-mix(in srgb,var(--c) 85%,#000)}
+.anno{position:absolute;font:16px var(--hand);color:var(--c);white-space:nowrap;opacity:0;transition:opacity .8s calc(var(--dl,0s) + 1.1s)}
+.drawn .anno{opacity:1}
+.placa{position:absolute;left:0;top:0;padding:22px 24px;background:var(--cream);color:var(--dark);opacity:0;transition:opacity 1s calc(var(--dl,0s) + .9s)}
+.drawn .placa{opacity:1}
+.placa .i{position:absolute;right:16px;top:14px;width:30px;height:30px;border:2px solid var(--c);border-radius:50%;display:grid;place-items:center;font:600 16px Georgia,serif;color:var(--c)}
+.placa h3{margin:0 0 10px;font:400 32px/1.05 var(--hand);padding-right:34px;color:color-mix(in srgb,var(--c) 85%,#000)}
+.placa p,.placa li{margin:0;font-size:14px;line-height:1.45}
+.placa .q{font:18px/1.3 var(--hand);margin-bottom:10px}
+.placa ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.placa .cta{margin-top:12px;font:16px var(--hand);color:color-mix(in srgb,var(--c) 85%,#000)}
+/* cajetín y margen */
+.margin{position:fixed;inset:8px;border:2px solid var(--coral);pointer-events:none;z-index:3}
+.caj{position:fixed;top:8px;right:8px;bottom:8px;width:78px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px 0;border-left:2px solid var(--coral);background:var(--paper)}
+.caj button,.ui button{font:500 14px Inter,system-ui,sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--ink);border-radius:8px;min-height:44px;min-width:44px;cursor:pointer}
+.caj button:focus-visible,.ui button:focus-visible,.ui input:focus-visible,.ui textarea:focus-visible,.ui a:focus-visible,#plan a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#planBtn{display:grid;place-items:center;padding:0}
+.cname{flex:1;color:var(--c);writing-mode:vertical-rl;font:34px/1 var(--hand);white-space:nowrap;overflow:hidden}
+.cmeta{font:13px var(--hand);color:var(--soft);text-align:center;line-height:1.2}
+.hint{position:fixed;left:22px;bottom:18px;z-index:4;font:15px var(--hand);color:var(--soft);max-width:calc(100% - 140px);transition:opacity .8s;pointer-events:none}
+.hint kbd{font:inherit;border:1px solid currentColor;border-radius:4px;padding:0 4px}
+/* flechas de obra */
+.navarrow{position:fixed;top:50%;z-index:5;width:76px;height:76px;margin-top:-38px;padding:0;background:transparent;border:0;border-radius:50%;cursor:pointer;color:var(--c);opacity:0;pointer-events:none;transition:opacity .35s}
+.navarrow.on{opacity:1;pointer-events:auto}
+.navarrow:hover{color:color-mix(in srgb,var(--c) 70%,#000)}
+.navarrow:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.navarrow svg{width:100%;height:100%;overflow:visible}
+.navarrow path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .6s cubic-bezier(.55,.1,.3,1) calc(var(--k,0) * 90ms)}
+.navarrow.on path{stroke-dashoffset:0}
+#prevArt{left:24px}#nextArt{right:104px}
+@media(max-width:700px){#nextArt{right:16px}#prevArt{left:16px}.navarrow{width:60px;height:60px;margin-top:-30px}}
+/* zona clicable de cada obra */
+.art .hit{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;background:transparent;cursor:pointer}
+.art .hit:focus{outline:none}
+.art>*:not(.hit){pointer-events:none}
+.art a{pointer-events:auto;color:inherit}
+.art:focus-within .frame{stroke:color-mix(in srgb,var(--c) 65%,#000)}
+.art:has(.hit:focus-visible) .cart{outline:3px solid var(--c);outline-offset:5px}
+a.play{text-decoration:none}
+/* ficha */
+.ui{position:fixed;z-index:5;background:var(--paper);border:1.5px solid var(--ink);box-shadow:6px 6px 0 rgba(0,0,0,.08)}
+#detail{border-top:8px solid var(--c);top:28px;right:100px;width:min(370px,calc(100% - 140px));max-height:calc(100% - 56px);overflow:auto;padding:22px;transform:translateX(calc(100% + 120px));transition:transform .5s cubic-bezier(.3,.7,.2,1);visibility:hidden}
+#detail.open{transform:none;visibility:visible}
+#detail h2{margin:4px 0 2px;font:400 34px/1.08 var(--hand);text-wrap:balance}
+#dT:focus{outline:none}
+#detail .by{color:var(--soft);font-size:14px;margin:0 0 14px}
+#detail dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 14px;font-size:14px}
+#detail dt{color:var(--soft)}#detail dd{margin:0}
+#detail p{margin:0 0 12px;font-size:15px}
+#detail .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#detail .row button{padding:0 12px}
+#detail .back{background:var(--ink);color:var(--paper)}
+#detail .kicker{font:15px var(--hand);color:light-dark(color-mix(in srgb,var(--c) 80%,#000),var(--c))}
+#detail h2{color:light-dark(color-mix(in srgb,var(--c) 75%,#000),var(--ink))}
+#detail .watch{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;background:var(--c);color:var(--on);text-decoration:none;font-weight:600;font-size:14px}
+#detail ul{padding-left:18px;margin:0 0 12px}
+#detail a{color:inherit}
+form{display:grid;gap:10px;margin-top:6px}
+label{display:grid;gap:4px;font-size:14px}
+input,textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;border-bottom:1.5px solid var(--ink);padding:8px 2px;border-radius:0}
+textarea{min-height:90px;resize:vertical;border:1.5px solid var(--ink);padding:8px}
+.formmsg{font:16px var(--hand);color:var(--accent);min-height:1.2em}
+#plan{border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);padding:24px;width:min(600px,calc(100% - 32px));max-height:calc(100% - 32px);box-shadow:8px 8px 0 rgba(0,0,0,.1)}
+#plan::backdrop{background:rgba(20,20,25,.35)}
+#plan h2{margin:0 0 4px;font:400 34px/1.1 var(--hand)}
+#plan .sub{margin:0 0 14px;color:var(--soft);font-size:14px}
+.planwrap{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:20px;align-items:start}
+.planwrap svg{width:100%;height:auto}
+.planwrap svg path.arc{cursor:pointer}
+.planwrap ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.planwrap ol ol{gap:0;margin-top:2px;padding-left:14px}
+#plan a{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;min-height:30px;font-size:14px}
+#plan a.sec{font:22px var(--hand);min-height:38px}
+#plan a:hover{color:var(--accent)}
+#plan .close{position:absolute;top:12px;right:12px;font:500 14px Inter,system-ui,sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--ink);border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:700px){
+  .caj{top:auto;left:8px;width:auto;height:64px;flex-direction:row;padding:0 10px;border-left:0;border-top:2px solid var(--coral)}
+  .cname{writing-mode:horizontal-tb;font-size:28px}
+  .hint{bottom:84px;left:18px;max-width:calc(100% - 36px)}
+  #detail{left:8px;right:8px;top:auto;bottom:72px;width:auto;max-height:52%;transform:translateY(calc(100% + 90px))}
+  .planwrap{grid-template-columns:1fr}.planwrap svg{max-width:200px;margin:auto}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="sr" href="#plan" id="skip">Abrir el plano del museo</a>
+<div id="book">
+  <main id="stage" aria-label="Galería de Paula Peláez: pasillo circular. Usa Tab para ir de obra en obra.">
+    <canvas id="lines" aria-hidden="true"></canvas>
+    <div id="world"></div>
+    <div class="tshade"></div>
+  </main>
+</div>
+<div class="margin" aria-hidden="true"></div>
+
+<aside class="caj" aria-label="Cajetín">
+  <button id="planBtn" aria-label="Plano del museo (M)" title="Plano del museo (M)">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="17" r="8" fill="none" stroke="currentColor" stroke-width="1.2"/><circle id="planDot" cx="17" cy="6.5" r="3" fill="#AE2D6C"/></svg>
+  </button>
+  <div class="cname" id="cname" aria-hidden="true">Bio</div>
+  <div class="cmeta"><span id="hoja">Hoja 1/6</span><br><span style="font-size:11px">Paula<br>Peláez</span></div>
+</aside>
+<div class="sr" aria-live="polite" id="live"></div>
+<p class="hint" id="hint">Rueda o arrastra para caminar · <kbd>Tab</kbd> obra a obra · <kbd>1</kbd>–<kbd>6</kbd> salas · <kbd>M</kbd> plano</p>
+
+<button id="prevArt" class="navarrow" aria-label="Obra anterior" tabindex="-1"></button>
+<button id="nextArt" class="navarrow" aria-label="Obra siguiente" tabindex="-1"></button>
+
+<dialog id="plan" aria-labelledby="planT">
+  <button class="close" id="planClose">Cerrar</button>
+  <h2 id="planT">Plano del museo</h2>
+  <p class="sub">Elige una sala u obra para ir directamente.</p>
+  <div class="planwrap"><svg id="planSvg" viewBox="0 0 240 240" aria-hidden="true"></svg><ol id="planList"></ol></div>
+</dialog>
+
+<script type="application/json" id="content">
+{"autor":"Paula Peláez López","firma":"Paula Peláez",
+ "secciones":[
+  {"id":"bio","nombre":"Bio","obras":[
+    {"tipo":"info","titulo":"Paula Peláez López","w":300,"h":300,
+     "cita":"Cinematógrafa, comunicadora y creativa.",
+     "texto":"La comunicación y la imagen han sido siempre su lenguaje natural. Estudia el doble grado en Comunicación Audiovisual y ADE.",
+     "desc":"Paula combina la sensibilidad artística con una mirada estratégica y organizada. Le interesa explorar formatos distintos —del reportaje y el ensayo al cortometraje narrativo y conceptual— y entiende el cine y la comunicación como trabajo en equipo. Disfruta de todas las fases del proceso creativo y busca contenidos que conecten de verdad, y por mucho tiempo, con el público."},
+    {"tipo":"info","titulo":"Formación y experiencia","w":300,"h":300,
+     "lineas":["Doble grado en Comunicación Audiovisual y Administración y Dirección de Empresas","Reportera, trabajo de campo","Producción, detrás de cámaras","Reportaje, ensayo, narrativo y conceptual"],
+     "desc":"Su experiencia une el trabajo en el terreno como reportera con la producción detrás de cámaras."}
+  ]},
+  {"id":"conceptuales","nombre":"Conceptuales","obras":[
+    {"tipo":"video","titulo":"Llegada de peregrinos a Santiago","fecha":"Septiembre 2026","anio":2026,"formato":"Vídeo conceptual","img":"img/peregrinos.jpg","ar":0.566,
+     "link":"https://www.instagram.com/p/DdrFKLZs0Mk/","red":"Instagram",
+     "desc":"La llegada de los peregrinos vista desde la plaza del Obradoiro, en Santiago de Compostela."},
+    {"tipo":"video","titulo":"El alma de Granada","fecha":"Agosto 2026","anio":2026,"formato":"Vídeo conceptual","img":"img/granada.jpg","ar":1.76,
+     "link":"https://www.youtube.com/@paulisgaze","red":"el canal de YouTube",
+     "desc":"A los 90 años del asesinato de Federico García Lorca, una Granada que todavía suena a sus versos."},
+    {"tipo":"video","titulo":"Sobra decirte","fecha":"Octubre 2025","anio":2025,"formato":"Vídeo conceptual","img":"img/sobra.jpg","ar":0.564,
+     "link":"https://www.instagram.com/reel/DQH5_jkDH9H/","red":"Instagram",
+     "desc":"Nace de la canción de Valeria Castro que sonó todo un verano: paisajes del norte, luz de sol y una selección de fotografías."},
+    {"tipo":"video","titulo":"Banda sonora de una tarde de septiembre en el Retiro","fecha":"Septiembre 2025","anio":2025,"formato":"Vídeo conceptual","img":"img/retiro.jpg","ar":1.775,
+     "link":"https://www.instagram.com/reel/DPoP4zlAKum/","red":"Instagram",
+     "desc":"Pieza conceptual sobre una tarde de septiembre en el parque del Retiro, en Madrid."},
+    {"tipo":"video","titulo":"El mar","fecha":"Marzo 2025","anio":2025,"formato":"Vídeo conceptual","img":"img/mar.jpg","ar":1.333,
+     "link":"https://www.instagram.com/reel/DHtbJJks5YA/","red":"Instagram",
+     "desc":"Vídeo conceptual construido a partir de una entrevista sonora con Manuel Vicent."}
+  ]},
+  {"id":"ensayo","nombre":"Ensayo","obras":[
+    {"tipo":"video","titulo":"Escaparate","fecha":"Enero 2026","anio":2026,"formato":"Ensayo audiovisual","img":"img/escaparate.jpg","ar":1.779,
+     "link":"https://www.youtube.com/watch?v=szVi2KJN0wY","red":"YouTube",
+     "desc":"Un ensayo personal sobre el ritmo acelerado de la ciudad, la saturación del calendario y cómo respondemos a esa presión. Grabado en el centro de Madrid durante el encendido de luces, entre noviembre y principios de enero."},
+    {"tipo":"video","titulo":"Mosaicos","fecha":"Noviembre 2025","anio":2025,"formato":"Ensayo audiovisual","img":"img/mosaicos.jpg","ar":1.779,
+     "link":"https://www.youtube.com/watch?v=pFzlmmibPjM","red":"YouTube",
+     "desc":"Grabado en un viaje a Lisboa: las muchas vidas que conviven en una ciudad, leídas a través de sus azulejos. Primero se filmó y la reflexión llegó en la edición."}
+  ]},
+  {"id":"narrativos","nombre":"Narrativos","obras":[
+    {"tipo":"video","titulo":"Uno más","fecha":"Diciembre 2025","anio":2025,"formato":"Corto narrativo","rol":"Dirección de producción","img":"img/unomas.jpg","ar":2.381,
+     "link":"https://www.youtube.com/watch?v=vpp6fmamc8Q","red":"YouTube",
+     "desc":"Cuatro amigos se cuelan en una casa abandonada para grabar un vídeo de fantasmas para su canal. No están solos: alguien más está dentro, y empiezan a desaparecer uno a uno."},
+    {"tipo":"video","titulo":"Chachi piruli","fecha":"Noviembre 2025","anio":2025,"formato":"Corto narrativo","rol":"Dirección","img":"img/chachi.jpg","ar":2.387,
+     "link":"https://www.youtube.com/watch?v=WdJx5g0RaMs","red":"YouTube",
+     "desc":"Tras discutir con su madre, Carla ayuda a una desconocida, Nica, en una parada de autobús. Una conversación en un parque le hace replantearse esa relación."},
+    {"tipo":"video","titulo":"Bajo tensión","fecha":"Octubre 2025","anio":2025,"formato":"Corto narrativo","rol":"Dirección","img":"img/bajotension.jpg","ar":2.362,
+     "link":"https://www.youtube.com/watch?v=Ra3VC30cE7A","red":"YouTube",
+     "desc":"Tras un apagón, tres desconocidos reciben en el móvil una señal que los cita en el mismo lugar. ¿Trampa, experimento o rescate? Tendrán que apoyarse unos en otros."}
+  ]},
+  {"id":"reportaje","nombre":"Reportaje","obras":[
+    {"tipo":"video","titulo":"Entre la tradición y la extinción","fecha":"Abril 2025","anio":2025,"formato":"Reportaje","rol":"Dirección de producción y reportera","img":"img/tradicion.jpg","ar":2.368,
+     "link":"https://www.youtube.com/watch?v=t_sxIb8DF8Q","red":"YouTube",
+     "desc":"Un homenaje a los mercados tradicionales, grabado en el Mercado de San Isidro, en Carabanchel (Madrid)."}
+  ]},
+  {"id":"contacto","nombre":"Contacto","obras":[
+    {"tipo":"info","titulo":"Escríbeme","w":300,"h":270,"form":true,
+     "lineas":["paulapelaezlopez@gmail.com","+34 633 86 05 04"],
+     "desc":"Para proyectos, colaboraciones o cualquier propuesta."},
+    {"tipo":"info","titulo":"Redes","w":300,"h":270,
+     "lineas":["YouTube · @paulisgaze","Instagram · @paulisgaze"],
+     "links":[["YouTube @paulisgaze","https://www.youtube.com/@paulisgaze"],["Instagram @paulisgaze","https://www.instagram.com/paulisgaze/"]],
+     "desc":"Sus piezas se publican en YouTube e Instagram."}
+  ]}
+ ]}
+</script>
+
+<script>
+{
+const DATA = JSON.parse(document.getElementById('content').textContent);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAU = Math.PI * 2;
+
+/* ---------- geometría ---------- */
+const R = 2600, W = 620, RO = R + W / 2, RI = R - W / 2, FL = 320, CE = -300, HW = FL - CE, YM = (FL + CE) / 2;
+const N = 120, DA = TAU / N, LO = 2 * RO * Math.tan(DA / 2), LI = 2 * RI * Math.tan(DA / 2);
+const NS = DATA.secciones.length;
+const PAL = ['#692971', '#AE2D6C', '#CF6358', '#D0A061'];
+const colOf = si => DATA.secciones[si].color || PAL[si % PAL.length];
+const onOf = c => c.toUpperCase() === '#D0A061' ? '#2a2a2d' : '#E0E2C8';
+const tint = (el, si) => { const c = colOf(si); el.style.setProperty('--c', c); el.style.setProperty('--on', onOf(c)); };
+const px = v => v / R; // píxeles a lo largo del pasillo → radianes
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const O = a => [Math.cos(a), 0, Math.sin(a)], T = a => [-Math.sin(a), 0, Math.cos(a)];
+const neg = v => v.map(x => -x), D = [0, 1, 0];
+const wrap = x => { x = (x + Math.PI) % TAU; if (x < 0) x += TAU; return x - Math.PI; };
+const mod = x => ((x % TAU) + TAU) % TAU;
+const f = n => +n.toFixed(3);
+const g = n => n.toFixed(7); // matrices: precisión alta para evitar temblores
+const snap = a => (Math.round(a / DA - .5) + .5) * DA;
+
+/* salas: el ancho de cada una depende de cuántas obras tiene */
+const weights = DATA.secciones.map(s => Math.max(2, s.obras.length) + .7);
+const wsum = weights.reduce((a, b) => a + b, 0);
+const starts = []; { let acc = 0; for (const w of weights) { starts.push(acc / wsum * TAU); acc += w; } }
+const secAt = th => { const m = mod(th + px(420)); let s = 0; for (let i = 0; i < NS; i++) if (m >= starts[i]) s = i; return s; };
+
+function place(el, ux, uy, c, w, h) {
+  const z = cross(ux, uy);
+  el.style.width = w + 'px'; el.style.height = h + 'px';
+  el.style.transform = `matrix3d(${g(ux[0])},${g(ux[1])},${g(ux[2])},0,${g(uy[0])},${g(uy[1])},${g(uy[2])},0,${g(z[0])},${g(z[1])},${g(z[2])},0,${g(c[0])},${g(c[1])},${g(c[2])},1) translate(${-w/2}px,${-h/2}px)`;
+}
+const at = (a, rho, y) => { const o = O(a); return [o[0]*rho, y, o[2]*rho]; };
+
+/* ---------- trazo a lápiz con semilla ---------- */
+let seed = 20251130;
+const rand = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const rr = (a, b) => a + rand() * (b - a);
+let k = 0;
+function wobble(x1, y1, x2, y2, amp) {
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+  const e0 = rr(-2, 7), e1 = rr(-2, 7), tilt = rr(-1, 1) * Math.min(3, len * .006);
+  const m = Math.max(3, Math.min(10, Math.round(len / 50)));
+  const p1 = rr(0, 6.3), p2 = rr(0, 6.3), f1 = rr(.7, 1.5), f2 = rr(2.2, 3.8);
+  const P = [];
+  for (let i = 0; i <= m; i++) {
+    const t = i / m, along = -e0 + t * (len + e0 + e1);
+    const off = amp * (.62 * Math.sin(t * Math.PI * f1 + p1) + .38 * Math.sin(t * Math.PI * f2 + p2)) + tilt * t;
+    P.push([x1 + ux * along + nx * off, y1 + uy * along + ny * off]);
+  }
+  return P;
+}
+function sub(P, t0, t1) {
+  const n = P.length - 1, pt = t => { const x = t * n, i = Math.min(n - 1, Math.floor(x)), u = x - i; return [P[i][0] + (P[i + 1][0] - P[i][0]) * u, P[i][1] + (P[i + 1][1] - P[i][1]) * u]; };
+  const out = [pt(t0)];
+  for (let i = Math.ceil(t0 * n + 1e-6); i < t1 * n; i++) out.push(P[i]);
+  out.push(pt(t1));
+  return out;
+}
+function dpath(P) {
+  let d = `M${f(P[0][0])} ${f(P[0][1])}`;
+  if (P.length === 2) return d + `L${f(P[1][0])} ${f(P[1][1])}`;
+  for (let i = 1; i < P.length - 1; i++) {
+    const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2;
+    d += `Q${f(P[i][0])} ${f(P[i][1])} ${f(mx)} ${f(my)}`;
+  }
+  const L = P[P.length - 1];
+  return d + `L${f(L[0])} ${f(L[1])}`;
+}
+/* una línea = trazo fino completo + tramo grueso (presión) + a veces una segunda pasada */
+function SD(x1, y1, x2, y2, o = {}) {
+  const len = Math.hypot(x2 - x1, y2 - y1), kk = k++;
+  const amp = (o.amp ?? 1) * Math.min(2.4, .45 + len * .004);
+  const soft = !!o.soft, cls = (soft ? 'soft ' : '') + (o.cls || '');
+  const P = wobble(x1, y1, x2, y2, amp);
+  const wT = rr(.75, 1.2) * (soft ? .8 : 1), wK = rr(1.8, 2.9) * (soft ? .55 : 1) * (o.w ?? 1);
+  const out = [{ P, w: wT, cls, soft, tk: false, k: kk }];
+  if (len > 16) { const a = rr(.02, .35), b = rr(.55, .98); out.push({ P: sub(P, a, b), w: wK, cls, soft, tk: true, k: kk }); }
+  if (!o.single && len > 40 && rand() < .32) {
+    const Q = wobble(x1 + rr(-1.6, 1.6), y1 + rr(-1.6, 1.6), x2 + rr(-1.6, 1.6), y2 + rr(-1.6, 1.6), amp * .8), a = rr(0, .45);
+    out.push({ P: sub(Q, a, Math.min(1, a + rr(.3, .6))), w: wT * .7, cls, soft, tk: false, k: kk });
+  }
+  return out;
+}
+const svgPath = s => `<path class="${s.cls}${s.tk ? ' tk' : ''}" pathLength="1" style="--k:${s.k};stroke-width:${s.w.toFixed(2)}" d="${dpath(s.P)}"/>`;
+const S = (...a) => SD(...a).map(svgPath).join('');
+const BOX = (x, y, w, h, o) => S(x, y, x + w, y, o) + S(x + w, y, x + w, y + h, o) + S(x + w, y + h, x, y + h, o) + S(x, y + h, x, y, o);
+const CBOX = (x, y, w, h, o) => [...SD(x, y, x + w, y, o), ...SD(x + w, y, x + w, y + h, o), ...SD(x + w, y + h, x, y + h, o), ...SD(x, y + h, x, y, o)];
+function CHATCH(x0, y0, x1, y1, n) { const s = []; for (let i = 0; i < n; i++) { const t = (i + .5) / n, y = y0 + (y1 - y0) * t; s.push(...SD(x0 + 2, y + 10, x1 - 2, y - 10, { soft: 1, single: 1, amp: .5 })); } return s; }
+const svg = (w, h, inner) => `<svg viewBox="0 0 ${f(w)} ${f(h)}" aria-hidden="true">${inner}</svg>`;
+
+const world = document.getElementById('world');
+const items = [];
+function add(cls, html, a, ux, uy, c, w, h, extra = {}) {
+  const el = document.createElement(extra.tag || 'div');
+  el.className = 'pl ' + cls;
+  el.innerHTML = html;
+  place(el, ux, uy, c, w, h);
+  world.appendChild(el);
+  const hw = w / 2;
+  const it = Object.assign({ el, a, drawn: false, vis: null, e: [[c[0] - ux[0] * hw, c[2] - ux[2] * hw], [c[0] + ux[0] * hw, c[2] + ux[2] * hw]] }, extra);
+  items.push(it);
+  return it;
+}
+
+/* ---------- tramos del anillo: se dibujan en un único canvas (mucho más ligero que cientos de planos 3D) ---------- */
+const groups = [];
+function toWorld(P, b) {
+  const out = new Float32Array(P.length * 3);
+  for (let i = 0; i < P.length; i++) {
+    const X = P[i][0] - b.w / 2, Y = P[i][1] - b.h / 2;
+    out[i * 3] = b.c[0] + b.ux[0] * X + b.uy[0] * Y;
+    out[i * 3 + 1] = b.c[1] + b.ux[1] * X + b.uy[1] * Y;
+    out[i * 3 + 2] = b.c[2] + b.ux[2] * X + b.uy[2] * Y;
+  }
+  return out;
+}
+function layer(g, b, strokes, tints = [], fill = false) {
+  g.layers.push({
+    fill: fill ? toWorld([[0, 0], [b.w, 0], [b.w, b.h], [0, b.h]], b) : null,
+    tints: tints.map(p => toWorld(p, b)),
+    strokes: strokes.map(s => ({ pts: toWorld(s.P, b), w: s.w, soft: s.soft, tk: s.tk, k: s.k }))
+  });
+  for (const s of strokes) g.maxK = Math.max(g.maxK, s.k);
+}
+const insetF = (1 - RI / RO) / 2;
+for (let i = 0; i < N; i++) {
+  const a = (i + .5) * DA, t = T(a), o = O(a), cc = at(a, R, 0);
+  const g = { a, cx: cc[0], cz: cc[2], layers: [], drawnAt: null, maxK: 0, vis: false };
+  // suelo de baldosas
+  k = 0;
+  const ins = insetF * LO, tints = [];
+  for (let j = 0; j < 5; j++) {
+    if ((i + j) % 2) continue;
+    const y0 = W * j / 5, y1 = W * (j + 1) / 5;
+    tints.push([[ins * y0 / W, y0], [LO - ins * y0 / W, y0], [LO - ins * y1 / W, y1], [ins * y1 / W, y1]]);
+  }
+  let s = [];
+  for (const fr of [.2, .4, .6, .8]) { const y = W * fr, x = ins * fr; s.push(...SD(x - 2, y, LO - x + 2, y, { single: 1, amp: .7 })); }
+  s.push(...SD(0, 0, ins, W, { amp: .8 }));
+  layer(g, { ux: t, uy: neg(o), c: at(a, R, FL), w: LO, h: W }, s, tints);
+  // techo con luminarias cuadriculadas
+  k = 0; s = [];
+  if (i % 2 === 0) {
+    const x0 = LO * .1, x1 = LO * .9, y0 = W * .32, y1 = W * .68, xm = (x0 + x1) / 2;
+    s.push(...CBOX(x0, y0, x1 - x0, y1 - y0, { single: 1 }), ...SD(xm, y0, xm, y1, { single: 1 }), ...SD(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, { soft: 1, single: 1 }),
+      ...SD(x0 + (x1 - x0) / 4, y0, x0 + (x1 - x0) / 4, y1, { soft: 1, single: 1 }), ...SD(x1 - (x1 - x0) / 4, y0, x1 - (x1 - x0) / 4, y1, { soft: 1, single: 1 }));
+  }
+  layer(g, { ux: t, uy: neg(o), c: at(a, R, CE), w: LO, h: W }, s);
+  // pared exterior: solo zócalo y moldura, para dejar sitio a las obras
+  k = 0;
+  s = [...SD(-3, 2, LO + 3, 2), ...SD(-3, HW - 24, LO + 3, HW - 24), ...SD(-3, HW - 2, LO + 3, HW - 2, { single: 1 }), ...SD(-3, 44, LO + 3, 44, { soft: 1, single: 1 })];
+  layer(g, { ux: t, uy: D, c: at(a, RO, YM), w: LO, h: HW }, s);
+  // pared interior: ventanas altas y pilares; se rellena de papel para tapar lo que queda detrás de la curva
+  k = 0;
+  s = [...SD(-3, 2, LI + 3, 2), ...SD(-3, HW - 24, LI + 3, HW - 24), ...SD(-3, HW - 2, LI + 3, HW - 2, { single: 1 }),
+    ...SD(-2, 40, LI + 2, 40), ...SD(-2, 210, LI + 2, 210), ...SD(2, 40, 2, 210), ...SD(LI / 2, 40, LI / 2, 210, { soft: 1 }), ...SD(2, 125, LI - 2, 125, { soft: 1 })];
+  const pt = [];
+  if (i % 4 === 0) { pt.push([[LI - 30, 0], [LI - 6, 0], [LI - 6, HW], [LI - 30, HW]]); s.push(...SD(LI - 30, -2, LI - 30, HW + 2), ...SD(LI - 6, -2, LI - 6, HW + 2), ...CHATCH(LI - 29, 260, LI - 7, 520, 7)); }
+  layer(g, { ux: neg(t), uy: D, c: at(a, RI, YM), w: LI, h: HW }, s, pt, true);
+  g.dur = g.maxK * 45 + 850 + 1900;
+  groups.push(g);
+}
+
+/* ---------- señalética por sala ---------- */
+DATA.secciones.forEach((sec, si) => {
+  const s0 = starts[si], num = String(si + 1).padStart(2, '0');
+  // cartel colgante, pegado al techo
+  let a = s0 + px(40); k = 0;
+  const sv = svg(440, 140, S(80, -2, 80, 28, { single: 1 }) + S(360, -2, 360, 28, { single: 1 }) + BOX(12, 28, 416, 104) + S(26, 122, 412, 121, { soft: 1, single: 1 }));
+  add('sign', `<div class="swing"><div style="position:absolute;left:12px;top:28px;width:416px;height:104px;background:var(--c)"></div>${sv}<div class="no wr" style="--wd:.7s">Sala ${num}</div><div class="nm wr" style="--wd:1s">${esc(sec.nombre)} →</div></div>`,
+    a, neg(O(a)), D, at(a, R, CE + 70), 440, 140)
+  tint(items[items.length - 1].el, si);
+  // rótulo en el suelo
+  a = s0 + px(330); k = 0;
+  add('floortxt', svg(640, 170, S(10, 150, 630, 150) + S(470, 128, 540, 128, { single: 1 }) + S(518, 114, 541, 128, { single: 1 }) + S(518, 142, 541, 128, { single: 1 })) +
+    `<div class="t wr" style="--wd:.4s">${esc(sec.nombre)}</div>`, a, neg(O(a)), neg(T(a)), at(a, R, FL - 1), 640, 170);
+  tint(items[items.length - 1].el, si);
+  // anotación de boceto en la pared interior (cota y nombre)
+  a = snap(s0 + px(140)); k = 0;
+  add('note', svg(320, HW, S(296, 250, 296, HW - 30, { single: 1 }) + S(286, 250, 306, 250, { single: 1 }) + S(286, HW - 30, 306, HW - 30, { single: 1 })
+      + S(40, HW - 64, 170, HW - 64) + S(170, HW - 64, 157, HW - 73, { single: 1 }) + S(170, HW - 64, 157, HW - 55, { single: 1 })) +
+    `<div class="t wr" style="right:34px;top:${HW / 2 + 90}px;--wd:.6s">h 2,40</div><div class="t wr" style="left:40px;top:${HW - 104}px;--wd:.9s">sala ${num} · ${esc(sec.nombre).toLowerCase()}</div>`,
+    a, neg(T(a)), D, at(a, RI + 3, YM), 320, HW);
+  tint(items[items.length - 1].el, si);
+});
+
+/* ---------- obras: solo en la pared exterior ---------- */
+const arts = [];
+DATA.secciones.forEach((sec, si) => {
+  const n = sec.obras.length, s0 = starts[si] + px(560), s1 = starts[(si + 1) % NS] + (si === NS - 1 ? TAU : 0) - px(180), span = s1 - s0;
+  sec.obras.forEach((ob, j) => {
+    const a = snap(s0 + (j + .5) * span / n);
+    const info = ob.tipo === 'info';
+    let w, h;
+    if (info) { w = ob.w; h = ob.h; }
+    else { const ar = ob.ar || 1.5; w = Math.min(360, 260 * ar); h = w / ar; if (h > 280) { h = 280; w = h * ar; } w = Math.round(w); h = Math.round(h); }
+    const CW = 170, CH = 150, EW = w + 28 + CW, EH = Math.max(h, CH) + 86, idx = arts.length;
+    const no = String(idx + 1).padStart(2, '0');
+    const top = EH - 86 - h; // obra alineada abajo con la cartela
+    k = 0;
+    const mx = CW + 28; // la cartela va primero (a la izquierda), la obra después
+    let s = info ? BOX(mx - 6, top - 6, w + 12, h + 12, { cls: 'frame' }) + BOX(mx + 4, top + 4, w - 8, h - 8, { soft: 1, single: 1 })
+                 : BOX(mx - 9, top - 9, w + 18, h + 18, { cls: 'frame', w: 1.2 }) + BOX(mx - 2, top - 2, w + 4, h + 4, { soft: 1, single: 1 });
+    s += S(mx, EH - 60, mx + w, EH - 60, { soft: 1, single: 1 }) + S(mx, EH - 69, mx, EH - 51, { soft: 1, single: 1 }) + S(mx + w, EH - 69, mx + w, EH - 51, { soft: 1, single: 1 });
+    const cy = EH - 86 - CH;
+    s += BOX(0, cy, CW, CH, { cls: 'frame' });
+    const long = ob.titulo.length > 26 ? ' class="long"' : '';
+    const cart = info
+      ? `<b${long}>${esc(ob.titulo)}</b>Sala informativa<br>${esc(sec.nombre)}<span class="tag">ⓘ información</span>`
+      : `<b${long}>${esc(ob.titulo)}</b>${esc(DATA.firma)}, ${esc(ob.anio)}<br>${esc(ob.formato)}${ob.rol ? '<br>' + esc(ob.rol) : ''}<span class="tag">▶ vídeo</span>`;
+    let media;
+    if (info) {
+      let body = '';
+      if (ob.cita) body += `<p class="q">${esc(ob.cita)}</p>`;
+      if (ob.texto) body += `<p>${esc(ob.texto)}</p>`;
+      if (ob.links) body += `<ul>${ob.links.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a></li>`).join('')}</ul>`;
+      else if (ob.lineas) body += `<ul>${ob.lineas.map(l => /^\S+@\S+\.\S+$/.test(l) ? `<li><a href="mailto:${esc(l)}">${esc(l)}</a></li>` : `<li>${esc(l)}</li>`).join('')}</ul>`;
+      media = `<div class="placa" style="left:${mx}px;top:${top}px;width:${w}px;height:${h}px"><span class="i" aria-hidden="true">i</span><h3>${esc(ob.titulo)}</h3>${body}</div>`;
+    } else {
+      media = `<div class="media" style="left:${mx}px;top:${top}px;width:${w}px;height:${h}px"><img alt="" decoding="async" src="${esc(ob.img)}">${ob.link ? `<a class="play" href="${esc(ob.link)}" target="_blank" rel="noopener" aria-label="Ver ${esc(ob.titulo)} en ${esc(ob.red)}">▶</a>` : '<span class="play" aria-hidden="true">▶</span>'}</div>`;
+    }
+    const html = `<button class="hit" aria-label="${esc(ob.titulo)}. ${info ? 'Información, sala ' + esc(sec.nombre) : esc(ob.formato) + ', ' + esc(ob.fecha)}. Pulsa para acercarte."></button>` + svg(EW, EH, s) + media +
+      `<div class="cart" style="left:0;top:${cy}px;height:${CH}px">${cart}</div>` +
+      `<div class="anno" style="left:${mx + w / 2 - 40}px;top:${EH - 56}px">${info ? 'sala ' + String(si + 1).padStart(2, '0') : esc(ob.fecha.toLowerCase())}</div>` +
+      `<div class="anno" style="left:${mx}px;top:${EH - 30}px">↖ ${no} · ${info ? 'info' : esc(ob.formato.toLowerCase())}</div>`;
+    const rho = RO - 24;
+    const it = add('art', html, a, T(a), D, at(a, rho, -10 + (EH / 2 - (top + h / 2))), EW, EH, { art: true });
+    it.btn = it.el.querySelector('.hit');
+    Object.assign(it, { idx, ob, sec, si, w, h, EW, EH, rho });
+    tint(it.el, si);
+    arts.push(it);
+  });
+});
+
+/* ---------- cámara ---------- */
+const stage = document.getElementById('stage');
+let P = 600;
+const cur = { th: starts[0] - px(320), rho: R, psi: 0, cy: 0 }, tgt = { ...cur };
+let walked = 0, mode = 'walk', openIdx = -1, speed = 0;
+function resize() { P = innerWidth >= innerHeight ? innerWidth * .42 : innerHeight * .5; stage.style.perspective = P + 'px'; }
+resize(); addEventListener('resize', () => { resize(); sizeCanvas(); dirty = true; if (mode === 'close') closeupPose(openIdx); });
+
+const cv = document.getElementById('lines'), ctx = cv.getContext('2d');
+let DPR = 1, VW = innerWidth, VH = innerHeight, COL = {};
+function sizeCanvas() {
+  DPR = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.5 : 2); VW = innerWidth; VH = innerHeight;
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
+}
+function readColors() {
+  const pr = document.createElement('i'); document.body.appendChild(pr);
+  const get = v => { pr.style.color = `var(${v})`; return getComputedStyle(pr).color; };
+  COL = { ink: get('--ink'), soft: get('--soft'), paper: get('--paper'), shade: get('--shade') };
+  pr.remove();
+}
+sizeCanvas(); readColors();
+new MutationObserver(() => { readColors(); dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); dirty = true; });
+
+/* cámara actual */
+let C0 = 0, C1 = 0, C2 = 0, r0 = 1, r2 = 0, b0 = 0, b2 = 1;
+function render() {
+  const t = T(cur.th), o = O(cur.th), cp = Math.cos(cur.psi), sp = Math.sin(cur.psi);
+  const fw = [t[0] * cp + o[0] * sp, 0, t[2] * cp + o[2] * sp];
+  const b = neg(fw), r = cross(D, b);
+  const C = [o[0] * cur.rho, cur.cy, o[2] * cur.rho];
+  C0 = C[0]; C1 = C[1]; C2 = C[2]; r0 = r[0]; r2 = r[2]; b0 = b[0]; b2 = b[2];
+  world.style.transform = `translateZ(${g(P)}px) matrix3d(${g(r[0])},${g(D[0])},${g(b[0])},0,${g(r[1])},${g(D[1])},${g(b[1])},0,${g(r[2])},${g(D[2])},${g(b[2])},0,${g(-dot(r, C))},${g(-dot(D, C))},${g(-dot(b, C))},1)`;
+  dirty = true;
+}
+
+/* proyección con recorte en el plano cercano */
+const NEAR = 3;
+const VB = new Float32Array(3 * 64);
+function toView(pts, i, out, j) {
+  const dx = pts[i] - C0, dy = pts[i + 1] - C1, dz = pts[i + 2] - C2;
+  out[j] = r0 * dx + r2 * dz; out[j + 1] = dy; out[j + 2] = b0 * dx + b2 * dz;
+}
+const sx = (x, z) => VW / 2 + x * P / -z, sy = (y, z) => VH / 2 + y * P / -z;
+function strokeLine(st, p) {
+  const pts = st.pts, n = pts.length / 3;
+  const m = p * (n - 1), last = Math.floor(m), frac = m - last;
+  let cnt = 0;
+  for (let i = 0; i <= last && i < n; i++) toView(pts, i * 3, VB, 3 * cnt++);
+  if (frac > 0 && last < n - 1) {
+    toView(pts, (last + 1) * 3, VB, 3 * cnt);
+    const j = 3 * cnt, q = j - 3;
+    VB[j] = VB[q] + (VB[j] - VB[q]) * frac; VB[j + 1] = VB[q + 1] + (VB[j + 1] - VB[q + 1]) * frac; VB[j + 2] = VB[q + 2] + (VB[j + 2] - VB[q + 2]) * frac;
+    cnt++;
+  }
+  if (cnt < 2) return;
+  const mid = 3 * (cnt >> 1), zm = Math.max(NEAR, -VB[mid + 2]);
+  const lw = st.w * P / zm;
+  if (lw < .12) return;
+  ctx.lineWidth = Math.min(6, Math.max(.35, lw));
+  ctx.strokeStyle = st.soft ? COL.soft : COL.ink;
+  ctx.globalAlpha = st.tk ? .8 : 1;
+  ctx.beginPath();
+  let pen = false;
+  for (let i = 0; i < cnt - 1; i++) {
+    let ax = VB[3 * i], ay = VB[3 * i + 1], az = VB[3 * i + 2], bx = VB[3 * i + 3], by = VB[3 * i + 4], bz = VB[3 * i + 5];
+    const ia = az <= -NEAR, ib = bz <= -NEAR;
+    if (!ia && !ib) { pen = false; continue; }
+    if (!ia) { const u = (-NEAR - az) / (bz - az); ax += (bx - ax) * u; ay += (by - ay) * u; az = -NEAR; pen = false; }
+    if (!ib) { const u = (-NEAR - az) / (bz - az); bx = ax + (bx - ax) * u; by = ay + (by - ay) * u; bz = -NEAR; }
+    if (!pen) { ctx.moveTo(sx(ax, az), sy(ay, az)); pen = true; }
+    ctx.lineTo(sx(bx, bz), sy(by, bz));
+    if (!ib) pen = false;
+  }
+  ctx.stroke();
+}
+const PV = [];
+function fillPoly(pts, color, alpha) {
+  const n = pts.length / 3; PV.length = 0;
+  const v = new Float32Array(3);
+  const V = [];
+  for (let i = 0; i < n; i++) { toView(pts, i * 3, v, 0); V.push([v[0], v[1], v[2]]); }
+  for (let i = 0; i < n; i++) {
+    const A = V[i], B = V[(i + 1) % n], ia = A[2] <= -NEAR, ib = B[2] <= -NEAR;
+    if (ia) PV.push(A);
+    if (ia !== ib) { const u = (-NEAR - A[2]) / (B[2] - A[2]); PV.push([A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, -NEAR]); }
+  }
+  if (PV.length < 3) return;
+  ctx.globalAlpha = alpha; ctx.fillStyle = color;
+  ctx.beginPath();
+  PV.forEach((q, i) => i ? ctx.lineTo(sx(q[0], q[2]), sy(q[1], q[2])) : ctx.moveTo(sx(q[0], q[2]), sy(q[1], q[2])));
+  ctx.closePath(); ctx.fill();
+}
+const ease = p => p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+function draw(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, VW, VH);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const list = groups.filter(gr => gr.vis);
+  for (const gr of list) gr.dd = (gr.cx - C0) ** 2 + (gr.cz - C2) ** 2;
+  list.sort((x, y) => y.dd - x.dd);
+  let busy = false;
+  for (const gr of list) {
+    const t = gr.drawnAt == null ? -1 : (reduce ? 1e9 : now - gr.drawnAt);
+    if (gr.drawnAt != null && t < gr.dur) busy = true;
+    for (const L of gr.layers) {
+      if (L.fill) fillPoly(L.fill, COL.paper, 1);
+      if (t <= 0) continue;
+      const ta = Math.min(1, Math.max(0, (t - 700) / 1200));
+      if (ta > 0) for (const poly of L.tints) fillPoly(poly, COL.shade, ta);
+      for (const s of L.strokes) { const p = Math.min(1, (t - s.k * 45) / 850); if (p > 0) strokeLine(s, ease(p)); }
+    }
+  }
+  ctx.globalAlpha = 1;
+  return busy;
+}
+
+/* ¿la curva interior tapa este punto? */
+function occluded(px2, pz) {
+  const dx = px2 - C0, dz = pz - C2, l2 = dx * dx + dz * dz || 1;
+  const u = Math.max(0, Math.min(1, -(C0 * dx + C2 * dz) / l2));
+  const x = C0 + dx * u, z = C2 + dz * u;
+  return x * x + z * z < (RI - 1) ** 2;
+}
+function drawItem(it, delay) { it.drawn = true; it.el.style.setProperty('--dl', delay.toFixed(2) + 's'); it.el.classList.add('drawn'); }
+function cull(stagger, now = performance.now()) {
+  for (const gr of groups) {
+    const d = wrap(gr.a - cur.th) * R;
+    gr.vis = d > -700 && d < 2600;
+    if (gr.drawnAt == null && d > -500 && d < 1900) gr.drawnAt = now + (stagger ? Math.max(0, d + 400) * 1.1 : 0);
+  }
+  for (const it of items) {
+    const d = wrap(it.a - cur.th) * R;
+    const vis = d > -700 && d < 2600 && !occluded(it.e[0][0], it.e[0][1]) && !occluded(it.e[1][0], it.e[1][1]);
+    if (vis !== it.vis) { it.vis = vis; it.el.style.display = vis ? '' : 'none'; }
+    if (!it.drawn && vis && d > -500 && d < 1900) drawItem(it, stagger ? Math.max(0, d + 400) / 1000 * 1.1 : 0);
+  }
+}
+
+let secIdx = -1;
+const cname = document.getElementById('cname'), hoja = document.getElementById('hoja'), live = document.getElementById('live'), dot2 = document.getElementById('planDot');
+function updateSection() {
+  const s = secAt(cur.th), m = mod(cur.th);
+  dot2.setAttribute('cx', f(17 + Math.cos(m - Math.PI / 2) * 10.5)); dot2.setAttribute('cy', f(17 + Math.sin(m - Math.PI / 2) * 10.5));
+  if (s === secIdx) return;
+  const first = secIdx < 0; secIdx = s;
+  const name = DATA.secciones[s].nombre;
+  hoja.textContent = `Hoja ${s + 1}/${NS}`;
+  tint(cname, s); dot2.setAttribute('fill', colOf(s));
+  live.textContent = `Sala ${s + 1}: ${name}`;
+  const vert = getComputedStyle(cname).writingMode.startsWith('vertical');
+  const hid = vert ? 'inset(0 0 100% 0)' : 'inset(0 100% 0 0)';
+  if (first || reduce) { cname.textContent = name; return; }
+  cname.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: hid }], { duration: 260, easing: 'ease-in' }).finished.then(() => {
+    cname.textContent = name;
+    cname.animate([{ clipPath: hid }, { clipPath: 'inset(0 0 0 0)' }], { duration: 800, easing: 'cubic-bezier(.5,0,.3,1)' });
+  });
+}
+
+let last = performance.now(), dirty = true;
+const EPS = { th: .02 / R, rho: .02, psi: .00002, cy: .02 };
+let busy = true;
+function loop(now) {
+  const dt = Math.min(50, now - last); last = now;
+  const kk = reduce ? .35 : 1 - Math.pow(1 - .06, dt / 16.7);
+  let moved = false;
+  for (const key of ['th', 'rho', 'psi', 'cy']) {
+    const d = tgt[key] - cur[key];
+    if (d === 0) continue;
+    if (Math.abs(d) < EPS[key]) cur[key] = tgt[key]; else cur[key] += d * kk;
+    moved = true;
+  }
+  if (moved) { render(); updateSection(); }
+  if (dirty || busy) { dirty = false; cull(false, now); busy = draw(now); }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- poses ---------- */
+const near = a => a + TAU * Math.round((cur.th - a) / TAU);
+function walk(dth) {
+  if (turning) return;
+  if (mode === 'close') closeDetail(false);
+  tgt.th += dth; tgt.rho = R; tgt.psi = 0; tgt.cy = 0;
+  hideHint();
+}
+function approachPose(i) { const a = near(arts[i].a); tgt.th = a - px(260); tgt.rho = R - 150; tgt.psi = .52; tgt.cy = 0; }
+function closeupPose(i) {
+  const it = arts[i], a = near(it.a), mob = innerWidth <= 700;
+  const avail = mob ? innerWidth - 150 : innerWidth - 100 - 220;
+  let dist = Math.max(it.EW * P / (Math.max(260, avail) * .8), (it.EH + 60) * P / (innerHeight * .8));
+  dist = Math.min(W - 70, Math.max(220, dist));
+  const rho = it.rho - dist;
+  const shift = mob ? 0 : -40 * dist / P; // compensa el cajetín de la derecha
+  tgt.th = a + shift / rho; tgt.rho = rho; tgt.psi = Math.PI / 2; tgt.cy = 0;
+}
+
+/* ---------- flechas de obra ---------- */
+const prevB = document.getElementById('prevArt'), nextB = document.getElementById('nextArt');
+function arrowSvg(dir) {
+  k = 0;
+  const L = dir < 0;
+  const st = L ? [...SD(62, 38, 12, 36), ...SD(30, 20, 12, 36, { single: 1 }), ...SD(30, 54, 12, 36, { single: 1 })]
+               : [...SD(10, 36, 60, 38), ...SD(42, 20, 60, 37, { single: 1 }), ...SD(42, 54, 60, 37, { single: 1 })];
+  return `<svg viewBox="0 0 72 72" aria-hidden="true">${st.map(x => `<path pathLength="1" style="--k:${x.k};stroke-width:${(x.w * 1.7).toFixed(2)};opacity:${x.tk ? .85 : 1}" d="${dpath(x.P)}"/>`).join('')}</svg>`;
+}
+prevB.innerHTML = arrowSvg(-1); nextB.innerHTML = arrowSvg(1);
+prevB.onclick = () => openArt(openIdx - 1);
+nextB.onclick = () => openArt(openIdx + 1);
+function showArrows(on, si) {
+  for (const b of [prevB, nextB]) {
+    if (on) { tint(b, si); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); b.tabIndex = 0; }
+    else { b.classList.remove('on'); b.tabIndex = -1; }
+  }
+}
+const detail = { classList: { add() {}, remove() {} } };
+function openArt(i) {
+  if (turning) return;
+  i = (i + arts.length) % arts.length;
+  const it = arts[i];
+  mode = 'close'; openIdx = i; closeupPose(i); hideHint();
+  showArrows(true, it.si);
+  live.textContent = `${it.ob.titulo}, ${it.sec.nombre}. Flechas izquierda y derecha para cambiar de obra, Escape para volver.`;
+}
+function closeDetail(focusBack) {
+  if (mode !== 'close') return;
+  const i = openIdx; mode = 'walk'; openIdx = -1;
+  showArrows(false);
+  approachPose(i);
+  if (focusBack) { suppressFocusPose = true; arts[i].btn.focus({ preventScroll: true }); suppressFocusPose = false; }
+}
+
+/* ---------- pasar la hoja ---------- */
+let turning = false;
+const tshade = stage.querySelector('.tshade');
+function turnTo(th, after) {
+  if (turning) return;
+  hideHint();
+  if (mode === 'close') { mode = 'walk'; openIdx = -1; showArrows(false); }
+  Object.assign(cur, { th, rho: R, psi: 0, cy: 0 }); Object.assign(tgt, cur);
+  render(); cull(false); dirty = true;
+  after && after();
+}
+const ahead = a => cur.th + mod(a - cur.th);
+function goSection(s) { const a = starts[s] - px(320); if (s === secIdx && mode === 'walk') { Object.assign(tgt, { th: near(a), rho: R, psi: 0, cy: 0 }); return; } turnTo(ahead(a)); }
+function goArt(i) { turnTo(ahead(arts[i].a - px(900)), () => setTimeout(() => openArt(i), 60)); }
+
+/* ---------- entrada ---------- */
+let suppressFocusPose = false, lastPointer = 0, drag = null, suppressClick = false;
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const dy = (e.deltaMode === 1 ? 16 : 1) * (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX);
+  walk(px(-dy * .55));
+}, { passive: false });
+stage.addEventListener('pointerdown', e => { lastPointer = Date.now(); drag = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; });
+stage.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) > 6) { drag.moved = true; stage.setPointerCapture(e.pointerId); stage.classList.add('dragging'); }
+  if (drag.moved) { walk(px((Math.abs(dy) > Math.abs(dx) ? dy : dx) * 2.1)); drag.x = e.clientX; drag.y = e.clientY; }
+});
+const endDrag = () => { if (drag?.moved) { suppressClick = true; setTimeout(() => suppressClick = false, 60); } drag = null; stage.classList.remove('dragging'); };
+stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });
+document.getElementById('book').addEventListener('scroll', function () { this.scrollTop = 0; this.scrollLeft = 0; });
+
+arts.forEach((it, i) => {
+  it.btn.addEventListener('click', e => { if (suppressClick) { e.preventDefault(); return; } if (!(mode === 'close' && openIdx === i)) openArt(i); });
+  it.btn.addEventListener('focus', () => {
+    if (suppressFocusPose || Date.now() - lastPointer < 600 || turning) return;
+    if (mode === 'close' && openIdx !== i) { mode = 'walk'; openIdx = -1; showArrows(false); }
+    if (mode === 'walk') approachPose(i);
+    hideHint();
+  });
+});
+
+const planDlg = document.getElementById('plan'), planSvg = document.getElementById('planSvg'), planList = document.getElementById('planList');
+document.addEventListener('keydown', e => {
+  const tag = e.target.tagName, typing = tag === 'INPUT' || tag === 'TEXTAREA';
+  if (planDlg.open) return;
+  if (e.key === 'Escape' && mode === 'close') { e.preventDefault(); closeDetail(true); return; }
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (mode === 'close' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); openArt(openIdx + (e.key === 'ArrowLeft' ? -1 : 1)); suppressFocusPose = true; arts[openIdx].btn.focus({ preventScroll: true }); suppressFocusPose = false; return; }
+  const step = { ArrowDown: 140, ArrowRight: 140, PageDown: 520, ArrowUp: -140, ArrowLeft: -140, PageUp: -520 }[e.key];
+  if (step) { e.preventDefault(); walk(px(step)); return; }
+  if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'A') { e.preventDefault(); walk(px(e.shiftKey ? -520 : 520)); return; }
+  if (/^[1-9]$/.test(e.key) && +e.key <= NS) { e.preventDefault(); goSection(+e.key - 1); return; }
+  if (e.key === 'm' || e.key === 'M') { e.preventDefault(); openPlan(); }
+});
+
+/* ---------- plano ---------- */
+const pp = (a, r) => [120 + Math.cos(a - Math.PI / 2) * r, 120 + Math.sin(a - Math.PI / 2) * r];
+function arcPath(a0, a1, r) { const [x0, y0] = pp(a0, r), [x1, y1] = pp(a1, r); return `M${f(x0)} ${f(y0)}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${f(x1)} ${f(y1)}`; }
+function openPlan() {
+  let s = `<circle cx="120" cy="120" r="106" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="120" cy="120" r="70" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+  DATA.secciones.forEach((sec, i) => {
+    const a0 = starts[i], a1 = i === NS - 1 ? TAU : starts[i + 1], mid = (a0 + a1) / 2;
+    s += `<path class="arc" data-s="${i}" d="${arcPath(a0 + .02, a1 - .02, 88)}" fill="none" stroke="${colOf(i)}" stroke-opacity="${i === secIdx ? 1 : .4}" stroke-width="${i === secIdx ? 32 : 26}"/>`;
+    const [bx, by] = pp(a0, 70), [ex, ey] = pp(a0, 106), [lx, ly] = pp(mid, 52);
+    s += `<line x1="${f(bx)}" y1="${f(by)}" x2="${f(ex)}" y2="${f(ey)}" stroke="currentColor" stroke-width="1.5"/>`;
+    s += `<text x="${f(lx)}" y="${f(ly)}" text-anchor="middle" dominant-baseline="middle" font-family="Architects Daughter,cursive" font-size="12" fill="currentColor">${String(i + 1).padStart(2, '0')}</text>`;
+  });
+  for (const it of arts) { const [x, y] = pp(it.a, 101); s += `<rect x="${f(x - 2.5)}" y="${f(y - 2.5)}" width="5" height="5" fill="currentColor"/>`; }
+  const [px2, py2] = pp(mod(cur.th), 88);
+  s += `<circle cx="${f(px2)}" cy="${f(py2)}" r="7" fill="#E0E2C8" stroke="#2a2a2d" stroke-width="2"/>`;
+  planSvg.innerHTML = s;
+  planList.innerHTML = DATA.secciones.map((sec, i) => `<li><a href="#${esc(sec.id)}" class="sec" data-s="${i}" style="color:${colOf(i)}">${String(i + 1).padStart(2, '0')} · ${esc(sec.nombre)}</a>
+    <ol>${arts.filter(a => a.si === i).map(a => `<li><a href="#${esc(sec.id)}" data-a="${a.idx}">${esc(a.ob.titulo)}</a></li>`).join('')}</ol></li>`).join('');
+  planDlg.showModal();
+  planList.querySelector(`[data-s="${secIdx}"]`)?.focus();
+}
+planList.addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return; e.preventDefault(); planDlg.close();
+  if (a.dataset.a) goArt(+a.dataset.a); else goSection(+a.dataset.s);
+});
+planSvg.addEventListener('click', e => { const p = e.target.closest('[data-s]'); if (p) { planDlg.close(); goSection(+p.dataset.s); } });
+document.getElementById('planBtn').onclick = openPlan;
+document.getElementById('planClose').onclick = () => planDlg.close();
+document.getElementById('skip').onclick = e => { e.preventDefault(); openPlan(); };
+
+const hint = document.getElementById('hint');
+let hintHidden = false;
+function hideHint() { if (hintHidden) return; hintHidden = true; setTimeout(() => hint.style.opacity = 0, 2500); }
+if (matchMedia('(pointer:coarse)').matches) hint.textContent = 'Arrastra para caminar · toca una obra para acercarte';
+
+render(); cull(true); updateSection();
+requestAnimationFrame(t => { last = t; loop(t); });
+}
+</script>
+</body>
+</html>
