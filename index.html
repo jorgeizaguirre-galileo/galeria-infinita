@@ -55,6 +55,8 @@ body{background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .art:focus{outline:none}
 .media{position:absolute;left:0;top:0;opacity:0;transition:opacity 1.4s ease calc(var(--dl,0s) + 1s);overflow:hidden;background:#111}
 .media img{display:block;width:100%;height:100%;object-fit:cover}
+.media iframe.yt{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;pointer-events:auto}
+.media.playing .play{display:none}
 .media .play{position:absolute;left:12px;bottom:12px;width:44px;height:44px;border-radius:50%;background:var(--c);border:2px solid var(--cream);display:grid;place-items:center;color:var(--on);font-size:16px;padding-left:3px}
 .drawn .media{opacity:1}
 .art:hover .frame,.art:focus-visible .frame{stroke:color-mix(in srgb,var(--c) 65%,#000)}
@@ -210,26 +212,26 @@ textarea{min-height:90px;resize:vertical;border:1.5px solid var(--ink);padding:8
      "desc":"Vídeo conceptual construido a partir de una entrevista sonora con Manuel Vicent."}
   ]},
   {"id":"ensayo","nombre":"Ensayo","obras":[
-    {"tipo":"video","titulo":"Escaparate","fecha":"Enero 2026","anio":2026,"formato":"Ensayo audiovisual","img":"img/escaparate.jpg","ar":1.779,
+    {"tipo":"video","titulo":"Escaparate","fecha":"Enero 2026","anio":2026,"formato":"Ensayo audiovisual","img":"img/escaparate.jpg","ar":1.778,
      "link":"https://www.youtube.com/watch?v=szVi2KJN0wY","red":"YouTube",
      "desc":"Un ensayo personal sobre el ritmo acelerado de la ciudad, la saturación del calendario y cómo respondemos a esa presión. Grabado en el centro de Madrid durante el encendido de luces, entre noviembre y principios de enero."},
-    {"tipo":"video","titulo":"Mosaicos","fecha":"Noviembre 2025","anio":2025,"formato":"Ensayo audiovisual","img":"img/mosaicos.jpg","ar":1.779,
+    {"tipo":"video","titulo":"Mosaicos","fecha":"Noviembre 2025","anio":2025,"formato":"Ensayo audiovisual","img":"img/mosaicos.jpg","ar":1.778,
      "link":"https://www.youtube.com/watch?v=pFzlmmibPjM","red":"YouTube",
      "desc":"Grabado en un viaje a Lisboa: las muchas vidas que conviven en una ciudad, leídas a través de sus azulejos. Primero se filmó y la reflexión llegó en la edición."}
   ]},
   {"id":"narrativos","nombre":"Narrativos","obras":[
-    {"tipo":"video","titulo":"Uno más","fecha":"Diciembre 2025","anio":2025,"formato":"Corto narrativo","rol":"Dirección de producción","img":"img/unomas.jpg","ar":2.381,
+    {"tipo":"video","titulo":"Uno más","fecha":"Diciembre 2025","anio":2025,"formato":"Corto narrativo","rol":"Dirección de producción","img":"img/unomas.jpg","ar":1.778,
      "link":"https://www.youtube.com/watch?v=vpp6fmamc8Q","red":"YouTube",
      "desc":"Cuatro amigos se cuelan en una casa abandonada para grabar un vídeo de fantasmas para su canal. No están solos: alguien más está dentro, y empiezan a desaparecer uno a uno."},
-    {"tipo":"video","titulo":"Chachi piruli","fecha":"Noviembre 2025","anio":2025,"formato":"Corto narrativo","rol":"Dirección","img":"img/chachi.jpg","ar":2.387,
+    {"tipo":"video","titulo":"Chachi piruli","fecha":"Noviembre 2025","anio":2025,"formato":"Corto narrativo","rol":"Dirección","img":"img/chachi.jpg","ar":1.778,
      "link":"https://www.youtube.com/watch?v=WdJx5g0RaMs","red":"YouTube",
      "desc":"Tras discutir con su madre, Carla ayuda a una desconocida, Nica, en una parada de autobús. Una conversación en un parque le hace replantearse esa relación."},
-    {"tipo":"video","titulo":"Bajo tensión","fecha":"Octubre 2025","anio":2025,"formato":"Corto narrativo","rol":"Dirección","img":"img/bajotension.jpg","ar":2.362,
+    {"tipo":"video","titulo":"Bajo tensión","fecha":"Octubre 2025","anio":2025,"formato":"Corto narrativo","rol":"Dirección","img":"img/bajotension.jpg","ar":1.778,
      "link":"https://www.youtube.com/watch?v=Ra3VC30cE7A","red":"YouTube",
      "desc":"Tras un apagón, tres desconocidos reciben en el móvil una señal que los cita en el mismo lugar. ¿Trampa, experimento o rescate? Tendrán que apoyarse unos en otros."}
   ]},
   {"id":"reportaje","nombre":"Reportaje","obras":[
-    {"tipo":"video","titulo":"Entre la tradición y la extinción","fecha":"Abril 2025","anio":2025,"formato":"Reportaje","rol":"Dirección de producción y reportera","img":"img/tradicion.jpg","ar":2.368,
+    {"tipo":"video","titulo":"Entre la tradición y la extinción","fecha":"Abril 2025","anio":2025,"formato":"Reportaje","rol":"Dirección de producción y reportera","img":"img/tradicion.jpg","ar":1.778,
      "link":"https://www.youtube.com/watch?v=t_sxIb8DF8Q","red":"YouTube",
      "desc":"Un homenaje a los mercados tradicionales, grabado en el Mercado de San Isidro, en Carabanchel (Madrid)."}
   ]},
@@ -256,6 +258,9 @@ const TAU = Math.PI * 2;
 const R = 2600, W = 620, RO = R + W / 2, RI = R - W / 2, FL = 320, CE = -300, HW = FL - CE, YM = (FL + CE) / 2;
 const N = 120, DA = TAU / N, LO = 2 * RO * Math.tan(DA / 2), LI = 2 * RI * Math.tan(DA / 2);
 const NS = DATA.secciones.length;
+// los vídeos de YouTube se incrustan cuando la web es la página principal (no dentro de un visor con restricciones)
+const CAN_EMBED = (() => { try { return window.self === window.top; } catch (e) { return false; } })();
+const ytOf = l => ((l || '').match(/[?&]v=([\w-]{11})/) || [])[1];
 const PAL = ['#692971', '#AE2D6C', '#CF6358', '#D0A061'];
 const colOf = si => DATA.secciones[si].color || PAL[si % PAL.length];
 const onOf = c => c.toUpperCase() === '#D0A061' ? '#2a2a2d' : '#E0E2C8';
@@ -470,7 +475,7 @@ DATA.secciones.forEach((sec, si) => {
       else if (ob.lineas) body += `<ul>${ob.lineas.map(l => /^\S+@\S+\.\S+$/.test(l) ? `<li><a href="mailto:${esc(l)}">${esc(l)}</a></li>` : `<li>${esc(l)}</li>`).join('')}</ul>`;
       media = `<div class="placa" style="left:${mx}px;top:${top}px;width:${w}px;height:${h}px"><span class="i" aria-hidden="true">i</span><h3>${esc(ob.titulo)}</h3>${body}</div>`;
     } else {
-      media = `<div class="media" style="left:${mx}px;top:${top}px;width:${w}px;height:${h}px"><img alt="" decoding="async" src="${esc(ob.img)}">${ob.link ? `<a class="play" href="${esc(ob.link)}" target="_blank" rel="noopener" aria-label="Ver ${esc(ob.titulo)} en ${esc(ob.red)}">▶</a>` : '<span class="play" aria-hidden="true">▶</span>'}</div>`;
+      media = `<div class="media" style="left:${mx}px;top:${top}px;width:${w}px;height:${h}px"><img alt="" decoding="async" src="${esc(ob.img)}">${ob.link && !(CAN_EMBED && ytOf(ob.link)) ? `<a class="play" href="${esc(ob.link)}" target="_blank" rel="noopener" aria-label="Ver ${esc(ob.titulo)} en ${esc(ob.red)}">▶</a>` : '<span class="play" aria-hidden="true">▶</span>'}</div>`;
     }
     const html = `<button class="hit" aria-label="${esc(ob.titulo)}. ${info ? 'Información, sala ' + esc(sec.nombre) : esc(ob.formato) + ', ' + esc(ob.fecha)}. Pulsa para acercarte."></button>` + svg(EW, EH, s) + media +
       `<div class="cart" style="left:0;top:${cy}px;height:${CH}px">${cart}</div>` +
@@ -479,6 +484,7 @@ DATA.secciones.forEach((sec, si) => {
     const rho = RO - 24;
     const it = add('art', html, a, T(a), D, at(a, rho, -10 + (EH / 2 - (top + h / 2))), EW, EH, { art: true });
     it.btn = it.el.querySelector('.hit');
+    it.yt = CAN_EMBED ? ytOf(ob.link) : null;
     Object.assign(it, { idx, ob, sec, si, w, h, EW, EH, rho });
     tint(it.el, si);
     arts.push(it);
@@ -699,18 +705,30 @@ function showArrows(on, si) {
   }
 }
 const detail = { classList: { add() {}, remove() {} } };
+let embedded = null;
+function setEmbed(it) {
+  if (embedded && embedded !== it) { embedded.frame?.remove(); embedded.frame = null; embedded.el.querySelector('.media')?.classList.remove('playing'); embedded = null; }
+  if (!it || !it.yt || it.frame) return;
+  const m = it.el.querySelector('.media'), fr = document.createElement('iframe');
+  fr.className = 'yt'; fr.title = it.ob.titulo;
+  fr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; fr.allowFullscreen = true; fr.referrerPolicy = 'strict-origin-when-cross-origin';
+  fr.src = `https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&rel=0&playsinline=1&modestbranding=1`;
+  m.appendChild(fr); m.classList.add('playing');
+  it.frame = fr; embedded = it;
+}
 function openArt(i) {
   if (turning) return;
   i = (i + arts.length) % arts.length;
   const it = arts[i];
   mode = 'close'; openIdx = i; closeupPose(i); hideHint();
+  setEmbed(it);
   showArrows(true, it.si);
   live.textContent = `${it.ob.titulo}, ${it.sec.nombre}. Flechas izquierda y derecha para cambiar de obra, Escape para volver.`;
 }
 function closeDetail(focusBack) {
   if (mode !== 'close') return;
   const i = openIdx; mode = 'walk'; openIdx = -1;
-  showArrows(false);
+  showArrows(false); setEmbed(null);
   approachPose(i);
   if (focusBack) { suppressFocusPose = true; arts[i].btn.focus({ preventScroll: true }); suppressFocusPose = false; }
 }
@@ -721,7 +739,7 @@ const tshade = stage.querySelector('.tshade');
 function turnTo(th, after) {
   if (turning) return;
   hideHint();
-  if (mode === 'close') { mode = 'walk'; openIdx = -1; showArrows(false); }
+  if (mode === 'close') { mode = 'walk'; openIdx = -1; showArrows(false); setEmbed(null); }
   Object.assign(cur, { th, rho: R, psi: 0, cy: 0 }); Object.assign(tgt, cur);
   render(); cull(false); dirty = true;
   after && after();
@@ -753,7 +771,7 @@ arts.forEach((it, i) => {
   it.btn.addEventListener('click', e => { if (suppressClick) { e.preventDefault(); return; } if (!(mode === 'close' && openIdx === i)) openArt(i); });
   it.btn.addEventListener('focus', () => {
     if (suppressFocusPose || Date.now() - lastPointer < 600 || turning) return;
-    if (mode === 'close' && openIdx !== i) { mode = 'walk'; openIdx = -1; showArrows(false); }
+    if (mode === 'close' && openIdx !== i) { mode = 'walk'; openIdx = -1; showArrows(false); setEmbed(null); }
     if (mode === 'walk') approachPose(i);
     hideHint();
   });
